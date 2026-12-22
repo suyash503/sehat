@@ -9,6 +9,7 @@ import { useT } from '../../lib/lang';
 import { CATEGORY, KIND } from '../../lib/labels';
 import { timeline, type BillCategory, type RecordKind, type TimelineItem } from '../../lib/queries';
 import { color, space } from '../../lib/theme';
+import { scanAvailable } from '../../lib/scan';
 import { useData } from '../../lib/useData';
 
 function describe(t: Dict, item: TimelineItem) {
@@ -39,10 +40,15 @@ export default function HistoryScreen() {
 
   return (
     <Screen title={t.tabs.history}>
-      <View style={styles.actions}>
-        <Button label={t.report.read} icon="camera-outline" onPress={() => router.push('/report/new')} />
-        <Button kind="quiet" label={t.history.add} icon="add" onPress={() => router.push('/record/new')} />
-      </View>
+      {scanAvailable ? (
+        <View style={styles.actions}>
+          <Button label={t.report.read} icon="camera-outline" onPress={() => router.push('/report/new')} />
+          <Button kind="quiet" label={t.history.add} icon="add" onPress={() => router.push('/record/new')} />
+        </View>
+      ) : (
+        // No reading service in this build: adding a record (with a report photo) is the main action.
+        <Button label={t.history.add} icon="add" onPress={() => router.push('/record/new')} />
+      )}
       <Group>
         <ListItem icon="share-outline" title={t.history.summaryTitle} subtitle={t.history.summaryText} onPress={() => router.push('/summary')} />
       </Group>

@@ -80,6 +80,18 @@ export type Meal = {
 };
 export type MealInput = Omit<Meal, 'id'>;
 
+// ---------- settings ----------
+
+export async function getSetting(db: SQLiteDatabase, key: string): Promise<string | null> {
+  const row = await db.getFirstAsync<{ value: string }>('SELECT value FROM settings WHERE key = ?', key);
+  return row?.value ?? null;
+}
+
+export async function setSetting(db: SQLiteDatabase, key: string, value: string) {
+  // Insert, or replace the old value if the key is already there.
+  await db.runAsync('INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value', key, value);
+}
+
 // ---------- profile ----------
 
 export function getProfile(db: SQLiteDatabase) {
@@ -308,11 +320,11 @@ export type TimelineItem = {
 export function timeline(db: SQLiteDatabase, limit = 200) {
   return db.getAllAsync<TimelineItem>(
     `SELECT 'prescription' AS source, id, date, 'prescription' AS kind,
-            CASE WHEN doctor <> '' THEN 'Prescription from ' || doctor ELSE 'Prescription' END AS title,
+            doctor AS title, -- the screen adds the words, in the chosen language
             reason AS detail, NULL AS amount_paise
        FROM prescriptions
      UNION ALL
-     SELECT 'bill', id, date, category, CASE WHEN payee <> '' THEN payee ELSE 'Bill' END, notes, amount_paise
+     SELECT 'bill', id, date, category, payee, notes, amount_paise
        FROM bills
      UNION ALL
      SELECT 'record', id, date, kind, title, CASE WHEN value <> '' THEN value ELSE details END, NULL

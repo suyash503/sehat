@@ -1,21 +1,19 @@
 // Add or edit one meal in the diet plan. Route: /meal/new or /meal/12
 import { useLocalSearchParams } from 'expo-router';
-import { goBack } from '../../lib/nav';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useEffect, useState } from 'react';
-import { Button, Card, Choice, confirm, ErrorNote, Field, Heading, Loading, Muted, Row, Screen } from '../../components/ui';
-import { DAY_SHORT, WEEKDAYS, type Weekday } from '../../lib/format';
+import { Button, Card, Choice, confirm, ErrorNote, Field, Loading, Muted, Row, Screen } from '../../components/ui';
+import { WEEKDAYS, type Weekday } from '../../lib/format';
+import { DAY_SHORT } from '../../lib/i18n';
+import { useT } from '../../lib/lang';
+import { goBack } from '../../lib/nav';
 import { deleteMeal, getMeal, saveMeal } from '../../lib/queries';
 
-// Quick-add buttons for everyday foods, so he types less. Just names, no advice.
-const COMMON_FOODS = ['Roti', 'Rice', 'Dal', 'Sabzi', 'Curd', 'Salad', 'Fruit', 'Milk', 'Tea', 'Poha', 'Upma', 'Idli', 'Oats', 'Eggs', 'Paneer', 'Sprouts', 'Soup', 'Nuts'];
-
-const MEAL_NAMES = ['Early morning', 'Breakfast', 'Mid-morning', 'Lunch', 'Evening snack', 'Dinner', 'Bedtime'];
-const DEFAULT_TIMES: Record<string, string> = {
-  'Early morning': '06:30', Breakfast: '08:30', 'Mid-morning': '11:00', Lunch: '13:30', 'Evening snack': '17:00', Dinner: '20:00', Bedtime: '22:00',
-};
+// Default times for the meal names, in the same order as t.meal.names.
+const DEFAULT_TIMES = ['06:30', '08:30', '11:00', '13:30', '17:00', '20:00', '22:00'];
 
 export default function MealScreen() {
+  const { t, lang } = useT();
   const { id } = useLocalSearchParams<{ id: string }>();
   const isNew = id === 'new';
   const db = useSQLiteContext();
@@ -54,9 +52,9 @@ export default function MealScreen() {
 
   async function save() {
     const e: Record<string, string> = {};
-    if (!name.trim()) e.name = 'Give the meal a name, like Breakfast.';
-    if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(time)) e.time = 'Use 24-hour time, like 08:30 or 20:00.';
-    if (days.length === 0) e.days = 'Choose at least one day.';
+    if (!name.trim()) e.name = t.meal.nameError;
+    if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(time)) e.time = t.meal.timeError;
+    if (days.length === 0) e.days = t.meal.daysError;
     setErrors(e);
     if (Object.keys(e).length) return;
 
@@ -68,14 +66,14 @@ export default function MealScreen() {
       const orderedDays = WEEKDAYS.filter((d) => days.includes(d)).join(',');
       await saveMeal(db, { name: name.trim(), time, items: cleanItems, days: orderedDays, notes: notes.trim() }, isNew ? undefined : Number(id));
       goBack();
-    } catch (err) {
-      setSaveError(err instanceof Error ? err.message : 'Could not save the meal.');
+    } catch {
+      setSaveError(t.common.couldNotSave);
       setSaving(false);
     }
   }
 
   async function remove() {
-    if (await confirm('Delete this meal?', 'It will be removed from the plan on every day.')) {
+    if (await confirm(t.meal.deleteAsk, t.meal.deleteText, t.common.delete, t.common.cancel)) {
       await deleteMeal(db, Number(id));
       goBack();
     }
@@ -84,60 +82,50 @@ export default function MealScreen() {
   return (
     <Screen>
       <Card>
-        <Field label="Meal" value={name} onChangeText={setName} placeholder="Breakfast" error={errors.name} />
+        <Field label={t.meal.name} value={name} onChangeText={setName} placeholder={t.meal.names[1]} error={errors.name} />
         <Row>
-          {MEAL_NAMES.map((n) => (
+          {t.meal.names.map((n, i) => (
             <Button
               key={n}
-              kind="secondary"
+              small
+              kind="soft"
               label={n}
               onPress={() => {
                 setName(n);
-                if (!time) setTime(DEFAULT_TIMES[n]);
+                if (!time) setTime(DEFAULT_TIMES[i]);
               }}
             />
           ))}
         </Row>
-        <Field label="Time" value={time} onChangeText={setTime} placeholder="08:30" mono maxLength={5} error={errors.time} hint="24-hour time, like 08:30 or 20:00" />
+        <Field label={t.meal.time} value={time} onChangeText={setTime} placeholder="08:30" numeric maxLength={5} error={errors.time} hint={t.meal.timeHint} />
       </Card>
 
       <Card>
-        <Field label="What he eats (one per line)" value={items} onChangeText={setItems} multiline placeholder={'2 roti\n1 bowl dal\nSalad'} />
-        <Muted>Tap to add</Muted>
+        <Field label={t.meal.foods} value={items} onChangeText={setItems} multiline placeholder={t.meal.foodsHint} />
+        <Muted>{t.meal.tapToAdd}</Muted>
         <Row>
-          {COMMON_FOODS.map((f) => (
-            <Button key={f} kind="secondary" label={f} onPress={() => addFood(f)} />
+          {t.meal.common.map((f) => (
+            <Button key={f} small kind="soft" label={f} onPress={() => addFood(f)} />
           ))}
         </Row>
       </Card>
 
       <Card>
-        <Choice
-          label="Which days"
-          multi
-          options={WEEKDAYS.map((d) => ({ value: d, label: DAY_SHORT[d] }))}
-          value={days}
-          onChange={setDays}
-        />
+        <Choice label={t.meal.days} multi even options={WEEKDAYS.map((d) => ({ value: d, label: DAY_SHORT[lang][d] }))} value={days} onChange={setDays} />
         {errors.days ? <ErrorNote message={errors.days} /> : null}
         <Row>
-          <Button kind="quiet" label="Every day" onPress={() => setDays([...WEEKDAYS])} />
-          <Button kind="quiet" label="Weekdays" onPress={() => setDays(['mon', 'tue', 'wed', 'thu', 'fri'])} />
+          <Button small kind="quiet" label={t.meal.everyDay} onPress={() => setDays([...WEEKDAYS])} />
+          <Button small kind="quiet" label={t.meal.weekdays} onPress={() => setDays(['mon', 'tue', 'wed', 'thu', 'fri'])} />
         </Row>
       </Card>
 
       <Card>
-        <Field label="Notes" value={notes} onChangeText={setNotes} multiline placeholder="Less salt, no sugar in tea" />
+        <Field label={t.common.notes} value={notes} onChangeText={setNotes} multiline placeholder={t.meal.notesHint} />
       </Card>
 
       {saveError ? <ErrorNote message={saveError} /> : null}
-      <Button label={isNew ? 'Add to plan' : 'Save changes'} icon="checkmark" onPress={save} busy={saving} />
-      {!isNew ? (
-        <>
-          <Heading>Remove</Heading>
-          <Button kind="danger" label="Delete meal" icon="trash-outline" onPress={remove} />
-        </>
-      ) : null}
+      <Button label={isNew ? t.meal.add : t.common.saveChanges} icon="checkmark" onPress={save} busy={saving} />
+      {!isNew ? <Button kind="danger" label={t.meal.deleteIt} icon="trash-outline" onPress={remove} /> : null}
     </Screen>
   );
 }

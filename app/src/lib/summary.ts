@@ -27,7 +27,7 @@ export async function shareSummary(s: Summary) {
   if (Platform.OS === 'web') {
     // On web, expo-print would print the whole app, so open the summary alone and print that.
     const w = window.open('', '_blank');
-    if (!w) throw new Error('The browser blocked the new tab. Allow pop-ups for this page.');
+    if (!w) throw new Error('popup-blocked'); // the screen shows the sentence in the chosen language
     w.document.write(html);
     w.document.close();
     w.focus();

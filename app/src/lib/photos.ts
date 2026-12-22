@@ -14,7 +14,8 @@ export async function pickPhoto(source: 'camera' | 'library'): Promise<PickedPho
       ? await ImagePicker.requestCameraPermissionsAsync()
       : await ImagePicker.requestMediaLibraryPermissionsAsync();
   if (!permission.granted) {
-    throw new Error(source === 'camera' ? 'Camera permission was not given.' : 'Photo permission was not given.');
+    // A short code; the screen turns it into a sentence in the chosen language.
+    throw new Error(source === 'camera' ? 'camera-denied' : 'library-denied');
   }
 
   const options: ImagePicker.ImagePickerOptions = {

@@ -1,7 +1,9 @@
 // The fields for one medicine. Used on the single-medicine screen and, several
 // times over, on the new-prescription screen. The parent owns the data.
-import { View, StyleSheet } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { addDays, isoDate, isValidIso } from '../lib/format';
+import type { Dict } from '../lib/i18n';
+import { useT } from '../lib/lang';
 import type { Food, MedicineInput } from '../lib/queries';
 import { space } from '../lib/theme';
 import { checkDate, DateField } from './fields';
@@ -14,14 +16,14 @@ export function emptyMedicine(start = isoDate()): MedicineDraft {
   return { name: '', dose: '', morning: 1, afternoon: 0, night: 0, food: 'after', start_date: start, end_date: '', notes: '' };
 }
 
-export function validateMedicine(m: MedicineDraft): MedicineErrors {
+export function validateMedicine(t: Dict, m: MedicineDraft): MedicineErrors {
   const e: MedicineErrors = {
-    name: m.name.trim() ? null : 'Enter the medicine name.',
-    start_date: checkDate(m.start_date),
-    end_date: checkDate(m.end_date, true),
+    name: m.name.trim() ? null : t.medicineForm.nameError,
+    start_date: checkDate(t, m.start_date),
+    end_date: checkDate(t, m.end_date, true),
   };
   if (!e.start_date && !e.end_date && m.end_date && m.end_date < m.start_date) {
-    e.end_date = 'The end date is before the start date.';
+    e.end_date = t.medicineForm.endBeforeStart;
   }
   return e;
 }
@@ -34,6 +36,8 @@ export function toMedicineInput(m: MedicineDraft) {
 }
 
 const DURATIONS = [5, 7, 10, 15, 30];
+const SLOTS = ['morning', 'afternoon', 'night'] as const;
+const FOODS: Food[] = ['before', 'after', 'any'];
 
 export function MedicineForm({
   value,
@@ -44,21 +48,18 @@ export function MedicineForm({
   onChange: (m: MedicineDraft) => void;
   errors?: MedicineErrors;
 }) {
+  const { t } = useT();
   const set = <K extends keyof MedicineDraft>(key: K, v: MedicineDraft[K]) => onChange({ ...value, [key]: v });
-  const times = (['morning', 'afternoon', 'night'] as const).filter((t) => value[t] === 1);
+  const times = SLOTS.filter((s) => value[s] === 1);
 
   return (
     <View style={styles.gap}>
-      <Field label="Medicine name" value={value.name} onChangeText={(v) => set('name', v)} placeholder="Metformin" error={errors.name} />
-      <Field label="Dose" value={value.dose} onChangeText={(v) => set('dose', v)} placeholder="500 mg, 1 tablet" mono />
+      <Field label={t.medicineForm.name} value={value.name} onChangeText={(v) => set('name', v)} placeholder="Metformin" error={errors.name} />
+      <Field label={t.medicineForm.dose} value={value.dose} onChangeText={(v) => set('dose', v)} placeholder="500 mg" />
       <Choice
-        label="When to take it"
+        label={t.medicineForm.when}
         multi
-        options={[
-          { value: 'morning', label: 'Morning' },
-          { value: 'afternoon', label: 'Afternoon' },
-          { value: 'night', label: 'Night' },
-        ]}
+        options={SLOTS.map((s) => ({ value: s, label: t.slot[s] }))}
         value={times}
         onChange={(next) =>
           onChange({
@@ -69,37 +70,28 @@ export function MedicineForm({
           })
         }
       />
-      {times.length === 0 ? <Muted>{'No time chosen: it will be listed as “when needed” and won’t appear on Today.'}</Muted> : null}
+      {times.length === 0 ? <Muted>{t.medicineForm.noTime}</Muted> : null}
       <Choice<Food>
-        label="Food"
-        options={[
-          { value: 'before', label: 'Before food' },
-          { value: 'after', label: 'After food' },
-          { value: 'any', label: "Doesn't matter" },
-        ]}
+        label={t.medicineForm.food}
+        options={FOODS.map((f) => ({ value: f, label: t.foodChoice[f] }))}
         value={[value.food]}
         onChange={(v) => set('food', v[0])}
       />
-      <DateField label="Start date" value={value.start_date} onChange={(v) => set('start_date', v)} error={errors.start_date} />
-      <DateField label="Last day" value={value.end_date} onChange={(v) => set('end_date', v)} error={errors.end_date} allowEmpty />
+      <DateField label={t.medicineForm.start} value={value.start_date} onChange={(v) => set('start_date', v)} error={errors.start_date} />
+      <DateField label={t.medicineForm.lastDay} value={value.end_date} onChange={(v) => set('end_date', v)} error={errors.end_date} allowEmpty />
       {isValidIso(value.start_date) ? (
-        <>
-          <Muted>Or choose how long</Muted>
+        <View style={styles.small}>
+          <Muted>{t.medicineForm.howLong}</Muted>
           <Row>
             {DURATIONS.map((d) => (
-              <Button
-                key={d}
-                kind="secondary"
-                label={d === 30 ? '1 month' : `${d} days`}
-                onPress={() => set('end_date', addDays(value.start_date, d - 1))}
-              />
+              <Button key={d} small kind="soft" label={t.medicineForm.days(d)} onPress={() => set('end_date', addDays(value.start_date, d - 1))} />
             ))}
           </Row>
-        </>
+        </View>
       ) : null}
-      <Field label="Notes" value={value.notes} onChangeText={(v) => set('notes', v)} placeholder="Half tablet if sugar is low" multiline />
+      <Field label={t.common.notes} value={value.notes} onChangeText={(v) => set('notes', v)} placeholder={t.medicineForm.notesHint} multiline />
     </View>
   );
 }
 
-const styles = StyleSheet.create({ gap: { gap: space.lg } });
+const styles = StyleSheet.create({ gap: { gap: space.lg }, small: { gap: space.sm } });

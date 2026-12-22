@@ -2,6 +2,8 @@
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { addDays, isoDate, isValidIso } from '../lib/format';
+import type { Dict } from '../lib/i18n';
+import { useT } from '../lib/lang';
 import { pickPhoto, type PickedPhoto } from '../lib/photos';
 import { space } from '../lib/theme';
 import { Button, ErrorNote, Field, PhotoBox, Row } from './ui';
@@ -19,6 +21,7 @@ export function DateField({
   error?: string | null;
   allowEmpty?: boolean;
 }) {
+  const { t } = useT();
   const today = isoDate();
   return (
     <View style={styles.gap}>
@@ -27,37 +30,37 @@ export function DateField({
         value={value}
         onChangeText={onChange}
         placeholder="YYYY-MM-DD"
-        mono
+        numeric
         maxLength={10}
-        autoCorrect={false}
         inputMode="numeric"
         error={error}
-        hint={allowEmpty ? 'Leave empty if there is no end date.' : 'Year-month-day, for example ' + today}
+        hint={allowEmpty ? t.dateField.emptyHint : t.dateField.hint(today)}
       />
       <Row>
-        <Button kind="secondary" label="Today" onPress={() => onChange(today)} />
-        <Button kind="secondary" label="Yesterday" onPress={() => onChange(addDays(today, -1))} />
-        {allowEmpty && value ? <Button kind="quiet" label="Clear" onPress={() => onChange('')} /> : null}
+        <Button small kind="soft" label={t.common.today} onPress={() => onChange(today)} />
+        <Button small kind="soft" label={t.common.yesterday} onPress={() => onChange(addDays(today, -1))} />
+        {allowEmpty && value ? <Button small kind="quiet" label={t.common.clear} onPress={() => onChange('')} /> : null}
       </Row>
     </View>
   );
 }
 
 // Returns an error message, or null when the date is fine.
-export function checkDate(value: string, allowEmpty = false): string | null {
-  if (!value) return allowEmpty ? null : 'Enter a date.';
-  return isValidIso(value) ? null : 'Use year-month-day, like 2026-12-22.';
+export function checkDate(t: Dict, value: string, allowEmpty = false): string | null {
+  if (!value) return allowEmpty ? null : t.dateField.required;
+  return isValidIso(value) ? null : t.dateField.invalid;
 }
 
 export function PhotoField({
   photo,
   onChange,
-  label = 'Photo',
+  label,
 }: {
   photo: string | null;
   onChange: (p: PickedPhoto | null) => void;
-  label?: string;
+  label: string;
 }) {
+  const { t } = useT();
   const [error, setError] = useState<string | null>(null);
 
   async function choose(source: 'camera' | 'library') {
@@ -66,7 +69,8 @@ export function PhotoField({
       const picked = await pickPhoto(source);
       if (picked) onChange(picked);
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Could not open the photo.');
+      const code = e instanceof Error ? e.message : '';
+      setError(code === 'camera-denied' ? t.photo.cameraDenied : code === 'library-denied' ? t.photo.libraryDenied : t.photo.failed);
     }
   }
 
@@ -74,9 +78,9 @@ export function PhotoField({
     <View style={styles.gap}>
       {photo ? <PhotoBox uri={photo} label={label} /> : null}
       <Row>
-        <Button kind="secondary" icon="camera-outline" label={photo ? 'Retake' : 'Take photo'} onPress={() => choose('camera')} />
-        <Button kind="secondary" icon="image-outline" label="Choose photo" onPress={() => choose('library')} />
-        {photo ? <Button kind="quiet" label="Remove" onPress={() => onChange(null)} /> : null}
+        <Button small kind="soft" icon="camera-outline" label={photo ? t.photo.retake : t.photo.take} onPress={() => choose('camera')} />
+        <Button small kind="soft" icon="image-outline" label={t.photo.choose} onPress={() => choose('library')} />
+        {photo ? <Button small kind="quiet" label={t.common.remove} onPress={() => onChange(null)} /> : null}
       </Row>
       {error ? <ErrorNote message={error} /> : null}
     </View>

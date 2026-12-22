@@ -1,27 +1,21 @@
 // New prescription: photo -> (optional) AI reads it -> he checks every field ->
-// save the slip and all its medicines in one transaction.
-import { goBack } from '../../lib/nav';
+// save the prescription and all its medicines in one transaction.
 import { useSQLiteContext } from 'expo-sqlite';
 import { useState } from 'react';
-import { View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { checkDate, DateField, PhotoField } from '../../components/fields';
-import {
-  emptyMedicine,
-  hasErrors,
-  MedicineForm,
-  toMedicineInput,
-  validateMedicine,
-  type MedicineDraft,
-  type MedicineErrors,
-} from '../../components/MedicineForm';
-import { Body, Button, Card, confirm, ErrorNote, Field, Heading, Muted, Row, Screen } from '../../components/ui';
+import { emptyMedicine, hasErrors, MedicineForm, toMedicineInput, validateMedicine, type MedicineDraft, type MedicineErrors } from '../../components/MedicineForm';
+import { Body, Button, Card, confirm, ErrorNote, Field, Heading, Muted, Screen } from '../../components/ui';
 import { addDays, isoDate, isValidIso } from '../../lib/format';
+import { useT } from '../../lib/lang';
+import { goBack } from '../../lib/nav';
 import type { PickedPhoto } from '../../lib/photos';
 import { savePrescriptionWithMedicines } from '../../lib/queries';
-import { scanAvailable, scanPrescription } from '../../lib/scan';
-import { color } from '../../lib/theme';
+import { scanAvailable, scanPrescription, ScanError } from '../../lib/scan';
+import { color, space } from '../../lib/theme';
 
 export default function NewPrescriptionScreen() {
+  const { t } = useT();
   const db = useSQLiteContext();
   const [photo, setPhoto] = useState<PickedPhoto | null>(null);
   const [date, setDate] = useState(isoDate());
@@ -63,13 +57,9 @@ export default function NewPrescriptionScreen() {
         );
         setMedErrors([]);
       }
-      setScanNote({
-        ok: true,
-        text: `Found ${r.medicines.length} medicine${r.medicines.length === 1 ? '' : 's'}. Check each one against the slip before saving.`,
-        unclear: r.unclear,
-      });
+      setScanNote({ ok: true, text: t.prescription.found(r.medicines.length), unclear: r.unclear });
     } catch (e) {
-      setScanNote({ ok: false, text: e instanceof Error ? e.message : 'Could not read the photo.' });
+      setScanNote({ ok: false, text: t.scanError[e instanceof ScanError ? e.code : 'failed'] });
     } finally {
       setScanning(false);
     }
@@ -78,22 +68,23 @@ export default function NewPrescriptionScreen() {
   function updateMedicine(i: number, m: MedicineDraft) {
     setMedicines(medicines.map((old, j) => (j === i ? m : old)));
     // Once a medicine has been flagged, re-check it as he types so red marks clear when fixed.
-    if (medErrors[i]) setMedErrors(medErrors.map((e, j) => (j === i ? validateMedicine(m) : e)));
+    if (medErrors[i]) setMedErrors(medErrors.map((e, j) => (j === i ? validateMedicine(t, m) : e)));
   }
 
   async function removeMedicine(i: number) {
-    if (medicines[i].name && !(await confirm('Remove this medicine?', `${medicines[i].name} will not be saved.`, 'Remove'))) return;
+    const name = medicines[i].name;
+    if (name && !(await confirm(t.prescription.removeAsk, t.prescription.removeText(name), t.common.remove, t.common.cancel))) return;
     setMedicines(medicines.filter((_, j) => j !== i));
     setMedErrors(medErrors.filter((_, j) => j !== i));
   }
 
   async function save() {
-    const dErr = checkDate(date);
-    const mErrs = medicines.map(validateMedicine);
+    const dErr = checkDate(t, date);
+    const mErrs = medicines.map((m) => validateMedicine(t, m));
     setDateError(dErr);
     setMedErrors(mErrs);
     if (dErr || mErrs.some(hasErrors)) {
-      setSaveError('Some fields need fixing. They are marked in red.');
+      setSaveError(t.common.needsFixing);
       return;
     }
     setSaving(true);
@@ -105,8 +96,8 @@ export default function NewPrescriptionScreen() {
         medicines.map(toMedicineInput),
       );
       goBack();
-    } catch (e) {
-      setSaveError(e instanceof Error ? e.message : 'Could not save. Nothing was saved, so you can try again.');
+    } catch {
+      setSaveError(t.common.couldNotSave);
       setSaving(false);
     }
   }
@@ -114,51 +105,53 @@ export default function NewPrescriptionScreen() {
   return (
     <Screen>
       <Card>
-        <Heading>Photo of the slip</Heading>
-        <PhotoField photo={photo?.uri ?? null} onChange={setPhoto} label="Prescription photo" />
+        <Heading>{t.prescription.photo}</Heading>
+        <PhotoField photo={photo?.uri ?? null} onChange={setPhoto} label={t.prescription.photo} />
         {photo && scanAvailable ? (
-          <Button label="Read it for me" icon="scan-outline" onPress={readPhoto} busy={scanning} disabled={!photo.base64} />
+          <Button label={t.prescription.readIt} icon="scan-outline" onPress={readPhoto} busy={scanning} disabled={!photo.base64} />
         ) : null}
-        {!scanAvailable ? <Muted>Automatic reading is off. Type the details below.</Muted> : null}
+        {photo && !scanAvailable ? <Muted>{t.prescription.scanOff}</Muted> : null}
         {scanNote ? (
-          scanNote.ok ? (
-            <View accessibilityLiveRegion="polite" aria-live="polite">
-            <Card tint={color.paper2}>
-              <Body>{scanNote.text}</Body>
-              {scanNote.unclear?.length ? <Muted>{"Couldn't read clearly: " + scanNote.unclear.join('; ')}</Muted> : null}
-            </Card>
-            </View>
-          ) : (
-            <ErrorNote message={scanNote.text} />
-          )
+          <View accessibilityLiveRegion="polite" aria-live="polite">
+            {scanNote.ok ? (
+              <Card tint={color.accentSoft}>
+                <Body>{scanNote.text}</Body>
+                {scanNote.unclear?.length ? <Muted>{t.prescription.unclear + scanNote.unclear.join('; ')}</Muted> : null}
+              </Card>
+            ) : (
+              <ErrorNote message={scanNote.text} />
+            )}
+          </View>
         ) : null}
       </Card>
 
       <Card>
-        <Heading>Details</Heading>
-        <Field label="Doctor" value={doctor} onChangeText={setDoctor} placeholder="Dr. Sharma" />
-        <Field label="Hospital or clinic" value={hospital} onChangeText={setHospital} placeholder="City Hospital" />
-        <Field label="For what" value={reason} onChangeText={setReason} placeholder="Sugar checkup" />
-        <DateField label="Date on the slip" value={date} onChange={setDate} error={dateError} />
+        <Heading>{t.prescription.details}</Heading>
+        <Field label={t.prescription.doctor} value={doctor} onChangeText={setDoctor} placeholder="Dr. Sharma" />
+        <Field label={t.prescription.hospital} value={hospital} onChangeText={setHospital} />
+        <Field label={t.prescription.reason} value={reason} onChangeText={setReason} placeholder={t.prescription.reasonHint} />
+        <DateField label={t.prescription.dateOnSlip} value={date} onChange={setDate} error={dateError} />
       </Card>
 
       {medicines.map((m, i) => (
         <Card key={i}>
-          <Row style={{ justifyContent: 'space-between' }}>
-            <Heading>Medicine {i + 1}</Heading>
-            <Button kind="quiet" label="Remove" icon="close" onPress={() => removeMedicine(i)} />
-          </Row>
+          <View style={styles.medHead}>
+            <Heading>{t.prescription.medicineN(i + 1)}</Heading>
+            {medicines.length > 1 ? <Button small kind="quiet" label={t.common.remove} onPress={() => removeMedicine(i)} /> : null}
+          </View>
           <MedicineForm value={m} onChange={(next) => updateMedicine(i, next)} errors={medErrors[i]} />
         </Card>
       ))}
-      <Button kind="secondary" label="Add another medicine" icon="add" onPress={() => setMedicines([...medicines, emptyMedicine(date)])} />
+      <Button kind="soft" label={t.prescription.addAnother} icon="add" onPress={() => setMedicines([...medicines, emptyMedicine(date)])} />
 
       <Card>
-        <Field label="Notes" value={notes} onChangeText={setNotes} multiline placeholder="Next visit in 3 months" />
+        <Field label={t.common.notes} value={notes} onChangeText={setNotes} multiline placeholder={t.prescription.notesHint} />
       </Card>
 
       {saveError ? <ErrorNote message={saveError} /> : null}
-      <Button label="Save prescription" icon="checkmark" onPress={save} busy={saving} />
+      <Button label={t.prescription.save} icon="checkmark" onPress={save} busy={saving} />
     </Screen>
   );
 }
+
+const styles = StyleSheet.create({ medHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: space.md } });

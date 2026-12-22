@@ -1,83 +1,82 @@
-// MEDICINES: what he takes now, the doctor's slips they came from, and what
+// MEDICINES: what he takes now, the prescriptions they came from, and what
 // he used to take (kept, because a new doctor will ask).
 import { router } from 'expo-router';
-import { Button, Card, Empty, ErrorNote, Heading, ListItem, Loading, Muted, Row, Screen } from '../../components/ui';
-import { isoDate, niceDate } from '../../lib/format';
-import { timesText } from '../../lib/labels';
+import { StyleSheet, View } from 'react-native';
+import { Button, Card, Empty, ErrorNote, Group, ListItem, Loading, Muted, Screen, Section } from '../../components/ui';
+import { isoDate } from '../../lib/format';
+import { dateIn, timesIn } from '../../lib/i18n';
+import { useT } from '../../lib/lang';
 import { currentMedicines, listPrescriptions, pastMedicines } from '../../lib/queries';
+import { space } from '../../lib/theme';
 import { useData } from '../../lib/useData';
 
 export default function MedicinesScreen() {
+  const { t, lang } = useT();
   const today = isoDate();
   const { data, error } = useData(async (db) => {
-    const [current, past, prescriptions] = await Promise.all([
-      currentMedicines(db, today),
-      pastMedicines(db, today),
-      listPrescriptions(db),
-    ]);
+    const [current, past, prescriptions] = await Promise.all([currentMedicines(db, today), pastMedicines(db, today), listPrescriptions(db)]);
     return { current, past, prescriptions };
   });
 
-  if (error) return <Screen><ErrorNote message={error} /></Screen>;
+  if (error) return <Screen><ErrorNote message={t.common.loadFailed} /></Screen>;
   if (!data) return <Loading />;
   const { current, past, prescriptions } = data;
 
   return (
-    <Screen>
-      <Row>
-        <Button label="Add prescription" icon="document-text-outline" onPress={() => router.push('/prescription/new')} />
-        <Button kind="secondary" label="Add one medicine" icon="add" onPress={() => router.push('/medicine/new')} />
-      </Row>
+    <Screen title={t.tabs.medicines}>
+      <View style={styles.actions}>
+        <Button label={t.medicines.addPrescription} icon="camera-outline" onPress={() => router.push('/prescription/new')} />
+        <Button kind="quiet" label={t.medicines.addOne} icon="add" onPress={() => router.push('/medicine/new')} />
+      </View>
 
-      <Heading>Taking now</Heading>
+      <Section title={t.medicines.takingNow} />
       {current.length === 0 ? (
         <Card>
-          <Empty
-            icon="medkit-outline"
-            title="Nothing here yet"
-            text="Photograph a prescription or type the medicines in. You can check and fix everything before it's saved."
-          />
+          <Empty icon="medkit-outline" title={t.medicines.emptyTitle} text={t.medicines.emptyText} />
         </Card>
       ) : (
-        current.map((m) => (
-          <ListItem
-            key={m.id}
-            icon="medical-outline"
-            title={m.dose ? `${m.name}  ${m.dose}` : m.name}
-            subtitle={timesText(m) + (m.end_date ? `, until ${niceDate(m.end_date)}` : '')}
-            onPress={() => router.push(`/medicine/${m.id}`)}
-          />
-        ))
+        <Group>
+          {current.map((m) => (
+            <ListItem
+              key={m.id}
+              icon="medical"
+              title={m.dose ? `${m.name}, ${m.dose}` : m.name}
+              subtitle={timesIn(t, m) + (m.end_date ? `, ${t.until(dateIn(lang, m.end_date))}` : '')}
+              onPress={() => router.push(`/medicine/${m.id}`)}
+            />
+          ))}
+        </Group>
       )}
 
-      <Heading>Prescriptions</Heading>
+      <Section title={t.medicines.prescriptions} />
       {prescriptions.length === 0 ? (
-        <Muted>{"Saved doctor's slips appear here, newest first."}</Muted>
+        <Muted>{t.medicines.noPrescriptions}</Muted>
       ) : (
-        prescriptions.map((p) => (
-          <ListItem
-            key={p.id}
-            icon="document-text-outline"
-            title={p.doctor || 'Prescription'}
-            subtitle={`${niceDate(p.date)}, ${p.medicine_count} medicine${p.medicine_count === 1 ? '' : 's'}${p.reason ? `, ${p.reason}` : ''}`}
-            onPress={() => router.push(`/prescription/${p.id}`)}
-          />
-        ))
+        <Group>
+          {prescriptions.map((p) => (
+            <ListItem
+              key={p.id}
+              icon="document-text-outline"
+              title={p.doctor || t.prescription.untitled}
+              subtitle={[dateIn(lang, p.date), t.medicines.medicineCount(p.medicine_count), p.reason].filter(Boolean).join(', ')}
+              onPress={() => router.push(`/prescription/${p.id}`)}
+            />
+          ))}
+        </Group>
       )}
 
       {past.length > 0 ? (
         <>
-          <Heading>Stopped</Heading>
-          {past.map((m) => (
-            <ListItem
-              key={m.id}
-              title={m.name}
-              subtitle={`Stopped ${niceDate(m.end_date!)}`}
-              onPress={() => router.push(`/medicine/${m.id}`)}
-            />
-          ))}
+          <Section title={t.medicines.stopped} />
+          <Group>
+            {past.map((m) => (
+              <ListItem key={m.id} title={m.name} subtitle={t.stoppedOn(dateIn(lang, m.end_date!))} onPress={() => router.push(`/medicine/${m.id}`)} />
+            ))}
+          </Group>
         </>
       ) : null}
     </Screen>
   );
 }
+
+const styles = StyleSheet.create({ actions: { gap: space.xs } });

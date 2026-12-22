@@ -1,38 +1,39 @@
 // The five bottom tabs. Five is the most a bottom bar should hold.
+// Each tab screen draws its own large title, so the bar at the top is hidden.
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Tabs } from 'expo-router';
 import type { IconName } from '../../components/ui';
+import { useT } from '../../lib/lang';
 import { color, font } from '../../lib/theme';
 
-const TABS: { name: string; title: string; icon: IconName; iconOn: IconName }[] = [
-  { name: 'index', title: 'Today', icon: 'today-outline', iconOn: 'today' },
-  { name: 'medicines', title: 'Medicines', icon: 'medkit-outline', iconOn: 'medkit' },
-  { name: 'diet', title: 'Diet', icon: 'restaurant-outline', iconOn: 'restaurant' },
-  { name: 'bills', title: 'Bills', icon: 'receipt-outline', iconOn: 'receipt' },
-  { name: 'history', title: 'History', icon: 'time-outline', iconOn: 'time' },
+const TABS: { name: string; key: 'today' | 'medicines' | 'diet' | 'bills' | 'history'; icon: IconName; iconOn: IconName }[] = [
+  { name: 'index', key: 'today', icon: 'sunny-outline', iconOn: 'sunny' },
+  { name: 'medicines', key: 'medicines', icon: 'medkit-outline', iconOn: 'medkit' },
+  { name: 'diet', key: 'diet', icon: 'restaurant-outline', iconOn: 'restaurant' },
+  { name: 'bills', key: 'bills', icon: 'wallet-outline', iconOn: 'wallet' },
+  { name: 'history', key: 'history', icon: 'folder-open-outline', iconOn: 'folder-open' },
 ];
 
 export default function TabsLayout() {
+  const { t } = useT();
   return (
     <Tabs
       screenOptions={{
-        headerStyle: { backgroundColor: color.paper },
-        headerShadowVisible: false,
-        headerTitleStyle: { fontFamily: font.display, fontSize: 22, color: color.ink },
-        tabBarActiveTintColor: color.accentDeep,
+        headerShown: false,
+        tabBarActiveTintColor: color.accent,
         tabBarInactiveTintColor: color.muted,
-        tabBarStyle: { backgroundColor: color.surface, borderTopColor: color.rule, height: 68, paddingTop: 6 },
-        tabBarLabelStyle: { fontFamily: font.bodyMedium, fontSize: 13 },
-        sceneStyle: { backgroundColor: color.paper },
+        tabBarStyle: { backgroundColor: color.surface, borderTopColor: color.line, height: 70, paddingTop: 6 },
+        tabBarLabelStyle: { fontFamily: font.medium, fontSize: 13 },
+        sceneStyle: { backgroundColor: color.bg },
       }}
     >
-      {TABS.map((t) => (
+      {TABS.map((tab) => (
         <Tabs.Screen
-          key={t.name}
-          name={t.name}
+          key={tab.name}
+          name={tab.name}
           options={{
-            title: t.title,
-            tabBarIcon: ({ focused, color: c }) => <Ionicons name={focused ? t.iconOn : t.icon} size={26} color={String(c)} />,
+            title: t.tabs[tab.key],
+            tabBarIcon: ({ focused, color: c }) => <Ionicons name={focused ? tab.iconOn : tab.icon} size={26} color={String(c)} />,
           }}
         />
       ))}

@@ -1,35 +1,48 @@
 // Every colour and font in the app comes from here, so the look stays consistent.
-// Palette: hallmark's "Dose" theme (warm paper, green-black ink, one pharmacy green),
-// converted from oklch to hex because React Native reads hex reliably.
+// Calm, with a Kumaon feel: a snow-white page, white cards, one deodar-forest green
+// for every action, amber (not red) for "running out", red only for delete.
 
 export const color = {
-  paper: '#faf7ef', // app background
+  bg: '#f4f6f3', // app background (snow)
   surface: '#ffffff', // cards
-  paper2: '#e9f8ef', // light green panel
-  ink: '#0c1c16', // main text
-  ink2: '#26342f',
-  muted: '#54655d', // secondary text (5.9:1 on paper)
-  rule: '#cbd6c9', // borders
-  accent: '#007948', // buttons, selected, focus
-  accentDeep: '#005f3a', // pressed button
-  accentSoft: '#a9e8c6', // "done" / ticked
-  accentInk: '#f8fdfa', // text on accent
+  sunken: '#f1f2ee', // inputs, pressed rows
+  ink: '#10201a', // main text (15:1 on white)
+  ink2: '#2c3a34',
+  muted: '#55665e', // secondary text (5.6:1 on bg)
+  line: '#e2e5df', // dividers
+  lineStrong: '#c9d0c8', // input borders
+  accent: '#17694c', // deodar green: buttons, selected, focus ring
+  accentDeep: '#0f5139', // pressed button, links
+  accentSoft: '#e2efe8', // soft buttons, ticked rows
+  accentSoftHover: '#d0e5da',
+  accentInk: '#ffffff', // text on accent
+  warn: '#8a5300',
+  warnSoft: '#fcf0da',
   danger: '#b02b27',
-  dangerSoft: '#ffdeda',
-  // pill-organiser tints, one per time of day
-  morning: '#f2cfaf',
-  afternoon: '#eee4b4',
-  evening: '#b1dde6',
-  night: '#bfcae9',
+  dangerSoft: '#fbe6e3',
+  dangerSoftHover: '#f6d4cf',
+  // time-of-day marks (small icon tiles only, never whole cards)
+  morning: '#fdebd3',
+  morningInk: '#a5560a',
+  afternoon: '#faf1c8',
+  afternoonInk: '#7d6200',
+  night: '#e4e9f8',
+  nightInk: '#3a4d94',
+  // the mountain band and the Aipan strip
+  sky: '#e5edf0',
+  peak: '#c3d2da',
+  hill: '#a7c1b5',
+  deodar: '#2f5c4a',
+  geru: '#a8432a',
 } as const;
 
+// Mukta (Ek Type) has Latin and Devanagari in one family, so Hindi and English
+// sit at the same size and weight instead of falling back to a system font.
 export const font = {
-  display: 'SchibstedGrotesk_700Bold',
-  body: 'InstrumentSans_400Regular',
-  bodyMedium: 'InstrumentSans_500Medium',
-  bodyBold: 'InstrumentSans_600SemiBold',
-  mono: 'DMMono_400Regular', // times and doses: 08:00, 500 mg
-  monoMedium: 'DMMono_500Medium',
+  regular: 'Mukta_400Regular',
+  medium: 'Mukta_500Medium',
+  semibold: 'Mukta_600SemiBold',
+  bold: 'Mukta_700Bold',
 } as const;
 
 // Big on purpose: the main user reads at arm's length.
@@ -37,10 +50,13 @@ export const size = {
   small: 15,
   label: 16,
   body: 18,
-  large: 21,
-  title: 26,
-  display: 32,
+  large: 20,
+  title: 24,
+  display: 30,
 } as const;
 
 export const space = { xs: 4, sm: 8, md: 12, lg: 16, xl: 24, xxl: 32 } as const;
-export const radius = { control: 10, card: 14, pill: 999 } as const;
+export const radius = { control: 12, card: 18, pill: 999 } as const;
+
+// One soft shadow for every card (boxShadow works on iOS, Android and web in RN 0.76+).
+export const shadow = '0 1px 2px rgba(16, 32, 26, 0.05), 0 6px 20px rgba(16, 32, 26, 0.06)';

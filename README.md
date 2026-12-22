@@ -3,7 +3,8 @@
 A phone app to keep one person's health in order: medicines and prescriptions, medical bills, a medical-history timeline, and a diet plan they write themselves. Built for my father.
 
 <p>
-  <img src="docs/screenshots/today.jpg" width="240" alt="Today screen: medicines grouped into morning and night with tick boxes" />
+  <img src="docs/screenshots/today-hindi.jpg" width="240" alt="Today screen in Hindi, under a Himalayan ridge: doses taken, a running-out warning, morning medicines ticked" />
+  <img src="docs/screenshots/today.jpg" width="240" alt="Today screen in English: medicines grouped into morning and night with tick boxes" />
   <img src="docs/screenshots/medicines.jpg" width="240" alt="Medicines screen: current medicines and saved prescriptions" />
   <img src="docs/screenshots/history.jpg" width="240" alt="History screen: bills, prescriptions and a BP reading on one timeline" />
 </p>
@@ -18,6 +19,7 @@ A phone app to keep one person's health in order: medicines and prescriptions, m
 | **Diet** | He writes his own plan: each meal with a time, foods (quick-add buttons for everyday foods) and the days it applies. The app never suggests foods; that's for his doctor. |
 | **Bills** | Pharmacy, doctor, test and hospital bills with photos; totals by category for the April-to-March financial year (useful for insurance and Section 80D claims) and by month. |
 | **History** | Visits, diagnoses, test reports, BP and sugar readings, merged with prescriptions and bills into one timeline. |
+| **Settings** | Hindi or English (asked on first launch, changeable any time), his details, the doctor summary. |
 | **Doctor summary** | A one-page PDF (allergies, conditions, current medicines, recent readings and tests) to share on WhatsApp or print for a new doctor. |
 
 ## How it's built
@@ -35,6 +37,8 @@ server/   one-endpoint Express server: POST /scan reads a prescription photo wit
 - **Plain SQL, no ORM.** 8 tables; every query is in `queries.ts`. Saving a prescription and its medicines is one transaction. The history timeline is one `UNION ALL` query.
 - **Money is stored in paise** (whole numbers), so totals never pick up floating-point errors (`0.1 + 0.2 ≠ 0.3`).
 - **The AI key never ships in the app.** The phone sends the photo to the small server, which holds the key. The server uses structured outputs, so the model must reply in a fixed JSON shape (checked with zod), and the prompt tells it to list anything unclear rather than guess.
+- **Hindi and English.** Every word on screen comes from one dictionary file (`src/lib/i18n.ts`); the Hindi half is typed against the English half, so the build fails if a line is missing. The choice is saved in a `settings` table (database migration v2). The doctor PDF stays in English, which Indian doctors read. One font, Mukta, covers both scripts at the same size.
+- **A Kumaon look.** He is from Uttarakhand, so Today opens under a drawn ridge (five snow peaks after Panchachuli, a line of deodars) and the green is deodar green. The first-launch screen has a thin Aipan strip, the red-and-white Kumaoni floor art.
 - **Built for an older user:** 18px body text, 52px buttons, 48px+ touch targets, high-contrast colours, focus rings for keyboard users, no gestures you have to discover.
 
 ## Run it
@@ -58,10 +62,20 @@ EXPO_PUBLIC_SCAN_URL=http://<laptop-wifi-ip>:4000
 
 Without it, the app works the same; the "Read it for me" button just stays hidden.
 
+## Install it on an Android phone (APK)
+
+```bash
+cd app
+npx eas-cli@latest login                                 # free Expo account
+npx eas-cli@latest build -p android --profile preview    # builds in Expo's cloud, ~15 min
+```
+
+EAS prints a download link for the `.apk`. Open it on the phone (or send it on WhatsApp), allow "install unknown apps" for that one app when Android asks, and install. The `preview` profile in `eas.json` leaves the scan address empty, so the APK works fully offline with scanning hidden.
+
 ## Tests
 
 ```bash
-cd app && npm test       # money, dates, financial year, PDF escaping (11 tests)
+cd app && npm test       # money, dates, financial year, PDF escaping, Hindi text (15 tests)
 cd server && npm test    # /scan validation, refusals, missing credentials (6 tests)
 ```
 
@@ -71,5 +85,5 @@ cd server && npm test    # /scan validation, refusals, missing credentials (6 te
 
 - Reminders as phone notifications (today the app shows what's due when opened).
 - Backup and restore (the database is one file on the phone; export to Drive is the next step).
-- Hindi labels.
 - A chart of BP and sugar readings over time.
+- Scanning on the phone itself: the scan server would need to run online, not on a laptop.

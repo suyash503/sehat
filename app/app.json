@@ -19,8 +19,7 @@
       },
       "predictiveBackGestureEnabled": false,
       "package": "com.suyash503.sehat",
-      "versionCode": 2,
-      "permissions": [
+      "blockedPermissions": [
         "android.permission.RECORD_AUDIO"
       ]
     },
@@ -45,7 +44,8 @@
         "expo-image-picker",
         {
           "photosPermission": "Sehat uses your photos to save prescriptions, bills and reports.",
-          "cameraPermission": "Sehat uses the camera to photograph prescriptions, bills and reports."
+          "cameraPermission": "Sehat uses the camera to photograph prescriptions, bills and reports.",
+          "microphonePermission": false
         }
       ]
     ],

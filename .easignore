@@ -1,0 +1,38 @@
+# What EAS never uploads for a cloud build of the app. It sits at the repository
+# root because EAS archives the whole repository. When this file exists, EAS uses
+# it instead of every .gitignore, so it repeats their rules.
+# (Without it, the laptop's app/.env, pointing at localhost, was baked into the APK.)
+
+# never upload: local settings and secrets, all variants
+.env
+.env.*
+!.env.example
+
+# not needed to build the app
+.claude/
+server/
+docs/
+render.yaml
+
+# from app/.gitignore
+node_modules/
+.expo/
+dist/
+web-build/
+expo-env.d.ts
+.kotlin/
+*.orig.*
+*.jks
+*.p8
+*.p12
+*.key
+*.mobileprovision
+.metro-health-check*
+npm-debug.*
+yarn-debug.*
+yarn-error.*
+.DS_Store
+*.pem
+*.tsbuildinfo
+app/ios/
+app/android/

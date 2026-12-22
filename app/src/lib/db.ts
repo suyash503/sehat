@@ -3,7 +3,7 @@
 import type { SQLiteDatabase } from 'expo-sqlite';
 
 export const DB_NAME = 'sehat.db';
-const LATEST_VERSION = 2;
+const LATEST_VERSION = 3;
 
 // Runs once when the app opens, before any screen renders (SQLiteProvider onInit).
 // PRAGMA user_version stores which schema version this phone already has,
@@ -114,6 +114,25 @@ export async function migrate(db: SQLiteDatabase) {
           key TEXT PRIMARY KEY,
           value TEXT NOT NULL
         );
+      `);
+    }
+    if (version < 3) {
+      // v3: the values read from a lab report photo, one row per test,
+      // belonging to one record (kind 'test') on the history timeline.
+      await db.execAsync(`
+        CREATE TABLE report_items (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          record_id INTEGER NOT NULL REFERENCES records(id) ON DELETE CASCADE,
+          position INTEGER NOT NULL,
+          name TEXT NOT NULL,
+          simple_name TEXT NOT NULL DEFAULT '',
+          value TEXT NOT NULL,
+          unit TEXT NOT NULL DEFAULT '',
+          range TEXT NOT NULL DEFAULT '',
+          flag TEXT NOT NULL DEFAULT 'unknown' CHECK (flag IN ('low', 'normal', 'high', 'unknown')),
+          meaning TEXT NOT NULL DEFAULT ''
+        );
+        CREATE INDEX idx_report_items_record ON report_items(record_id);
       `);
     }
     await db.execAsync(`PRAGMA user_version = ${LATEST_VERSION}`);

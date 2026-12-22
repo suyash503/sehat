@@ -35,22 +35,23 @@ export class ScanError extends Error {
 
 export const scanAvailable = SCAN_URL.length > 0;
 
-export async function scanPrescription(base64: string): Promise<ScanResult> {
+// Sends a photo to one of the server's endpoints and returns its JSON answer.
+async function post<T>(path: string, body: object): Promise<T> {
   if (!scanAvailable) throw new ScanError('off');
 
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 60_000);
+  const timer = setTimeout(() => controller.abort(), 90_000);
   try {
-    const res = await fetch(`${SCAN_URL}/scan`, {
+    const res = await fetch(`${SCAN_URL}${path}`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ image: base64, mediaType: 'image/jpeg' }),
+      body: JSON.stringify(body),
       signal: controller.signal,
     });
     if (res.status === 503) throw new ScanError('unavailable');
     if (res.status === 400 || res.status === 413 || res.status === 422) throw new ScanError('unreadable');
     if (!res.ok) throw new ScanError('failed');
-    return (await res.json()) as ScanResult;
+    return (await res.json()) as T;
   } catch (e) {
     if (e instanceof ScanError) throw e;
     if (e instanceof Error && e.name === 'AbortError') throw new ScanError('timeout');
@@ -59,4 +60,27 @@ export async function scanPrescription(base64: string): Promise<ScanResult> {
   } finally {
     clearTimeout(timer);
   }
+}
+
+export function scanPrescription(base64: string) {
+  return post<ScanResult>('/scan', { image: base64, mediaType: 'image/jpeg' });
+}
+
+// ---------- lab reports ----------
+
+export type ReportFlag = 'low' | 'normal' | 'high' | 'unknown';
+
+export type ReportResult = {
+  lab: string;
+  date: string | null;
+  title: string;
+  tests: { name: string; simple_name: string; value: string; unit: string; range: string; flag: ReportFlag; meaning: string }[];
+  summary: string;
+  ask_doctor: string[];
+  unclear: string[];
+};
+
+// The explanations come back in the language the app is in.
+export function readReport(base64: string, lang: 'en' | 'hi') {
+  return post<ReportResult>('/report', { image: base64, mediaType: 'image/jpeg', lang });
 }

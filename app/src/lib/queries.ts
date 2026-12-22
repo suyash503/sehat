@@ -289,6 +289,39 @@ export async function saveRecord(db: SQLiteDatabase, r: RecordInput, id?: number
   return res.lastInsertRowId;
 }
 
+// ---------- lab reports ----------
+
+export type ReportFlag = 'low' | 'normal' | 'high' | 'unknown';
+export type ReportItemInput = {
+  name: string;
+  simple_name: string;
+  value: string;
+  unit: string;
+  range: string;
+  flag: ReportFlag;
+  meaning: string;
+};
+export type ReportItem = ReportItemInput & { id: number; record_id: number; position: number };
+
+// The record and all its values are saved together, or not at all.
+export async function saveReport(db: SQLiteDatabase, r: RecordInput, items: ReportItemInput[]) {
+  let id = 0;
+  await db.withTransactionAsync(async () => {
+    id = await saveRecord(db, r);
+    for (const [i, t] of items.entries()) {
+      await db.runAsync(
+        'INSERT INTO report_items (record_id, position, name, simple_name, value, unit, range, flag, meaning) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
+        id, i, t.name, t.simple_name, t.value, t.unit, t.range, t.flag, t.meaning,
+      );
+    }
+  });
+  return id;
+}
+
+export function reportItems(db: SQLiteDatabase, recordId: number) {
+  return db.getAllAsync<ReportItem>('SELECT * FROM report_items WHERE record_id = ? ORDER BY position', recordId);
+}
+
 export function deleteRecord(db: SQLiteDatabase, id: number) {
   return db.runAsync('DELETE FROM records WHERE id = ?', id);
 }

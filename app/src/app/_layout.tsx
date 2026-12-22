@@ -43,6 +43,7 @@ function AppStack() {
       <Stack.Screen name="medicine/[id]" options={{ title: t.screens.medicine }} />
       <Stack.Screen name="bill/[id]" options={{ title: t.screens.bill }} />
       <Stack.Screen name="record/[id]" options={{ title: t.screens.record }} />
+      <Stack.Screen name="report/new" options={{ title: t.screens.readReport }} />
       <Stack.Screen name="meal/[id]" options={{ title: t.screens.meal }} />
       <Stack.Screen name="profile" options={{ title: t.screens.profile }} />
       <Stack.Screen name="summary" options={{ title: t.screens.summary }} />

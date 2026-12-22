@@ -39,7 +39,10 @@ export default function HistoryScreen() {
 
   return (
     <Screen title={t.tabs.history}>
-      <Button label={t.history.add} icon="add" onPress={() => router.push('/record/new')} />
+      <View style={styles.actions}>
+        <Button label={t.report.read} icon="camera-outline" onPress={() => router.push('/report/new')} />
+        <Button kind="quiet" label={t.history.add} icon="add" onPress={() => router.push('/record/new')} />
+      </View>
       <Group>
         <ListItem icon="share-outline" title={t.history.summaryTitle} subtitle={t.history.summaryText} onPress={() => router.push('/summary')} />
       </Group>
@@ -80,4 +83,4 @@ export default function HistoryScreen() {
   );
 }
 
-const styles = StyleSheet.create({ year: { gap: space.md } });
+const styles = StyleSheet.create({ year: { gap: space.md }, actions: { gap: space.xs } });

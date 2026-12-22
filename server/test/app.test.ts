@@ -16,10 +16,10 @@ const SAMPLE: ScanResult = {
 describe('POST /scan', () => {
   it('returns what the reader found', async () => {
     let seen = '';
-    const app = createApp(async (image) => {
+    const app = createApp({ scan: async (image) => {
       seen = image;
       return SAMPLE;
-    });
+    } });
     const res = await request(app).post('/scan').send({ image: IMAGE, mediaType: 'image/jpeg' });
     expect(res.status).toBe(200);
     expect(res.body).toEqual(SAMPLE);
@@ -28,10 +28,10 @@ describe('POST /scan', () => {
 
   it('rejects a missing or non-base64 image before calling the model', async () => {
     let called = false;
-    const app = createApp(async () => {
+    const app = createApp({ scan: async () => {
       called = true;
       return SAMPLE;
-    });
+    } });
     expect((await request(app).post('/scan').send({})).status).toBe(400);
     expect((await request(app).post('/scan').send({ image: '<script>'.repeat(50) })).status).toBe(400);
     expect((await request(app).post('/scan').send({ image: IMAGE, mediaType: 'application/pdf' })).status).toBe(400);
@@ -39,15 +39,15 @@ describe('POST /scan', () => {
   });
 
   it('answers malformed JSON with 400, not a crash', async () => {
-    const res = await request(createApp(async () => SAMPLE)).post('/scan').set('Content-Type', 'application/json').send('{oops');
+    const res = await request(createApp({ scan: async () => SAMPLE })).post('/scan').set('Content-Type', 'application/json').send('{oops');
     expect(res.status).toBe(400);
     expect(res.body.error).toBeTruthy();
   });
 
   it('turns a refusal into a plain message', async () => {
-    const app = createApp(async () => {
+    const app = createApp({ scan: async () => {
       throw new ScanRefusedError('The image could not be read. Please type the medicines in.');
-    });
+    } });
     const res = await request(app).post('/scan').send({ image: IMAGE });
     expect(res.status).toBe(422);
     expect(res.body.error).toMatch(/type the medicines in/);
@@ -65,7 +65,7 @@ describe('POST /scan', () => {
 
 describe('GET /health', () => {
   it('is ok', async () => {
-    const res = await request(createApp(async () => SAMPLE)).get('/health');
+    const res = await request(createApp({ scan: async () => SAMPLE })).get('/health');
     expect(res.body).toEqual({ ok: true });
   });
 });

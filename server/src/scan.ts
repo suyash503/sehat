@@ -51,7 +51,7 @@ Common shorthand on Indian prescriptions:
 If the image is not a prescription, return empty fields, no medicines, and explain in "unclear".`;
 
 let client: Anthropic | null = null;
-function getClient() {
+export function getClient() {
   // Created on first use so the server can start (and say what's missing) without credentials.
   client ??= new Anthropic();
   return client;

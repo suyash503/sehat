@@ -7,7 +7,8 @@ import { Button, Card, Choice, confirm, ErrorNote, Field, Loading, Row, Screen }
 import { isoDate } from '../../lib/format';
 import { useT } from '../../lib/lang';
 import { goBack } from '../../lib/nav';
-import { deleteRecord, getRecord, RECORD_KINDS, saveRecord, type RecordKind } from '../../lib/queries';
+import { deleteRecord, getRecord, RECORD_KINDS, reportItems, saveRecord, type RecordKind, type ReportItem } from '../../lib/queries';
+import { ReportView } from '../../components/ReportView';
 
 export default function RecordScreen() {
   const { t } = useT();
@@ -22,12 +23,14 @@ export default function RecordScreen() {
   const [value, setValue] = useState('');
   const [details, setDetails] = useState('');
   const [photo, setPhoto] = useState<string | null>(null);
+  const [items, setItems] = useState<ReportItem[]>([]);
   const [errors, setErrors] = useState<Record<string, string | null>>({});
   const [saveError, setSaveError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
     if (isNew) return;
+    reportItems(db, Number(id)).then(setItems);
     getRecord(db, Number(id)).then((r) => {
       if (r) {
         setKind(r.kind);
@@ -74,6 +77,7 @@ export default function RecordScreen() {
 
   return (
     <Screen>
+      {items.length ? <ReportView items={items} /> : null}
       <Card>
         <Choice label={t.record.what} options={RECORD_KINDS.map((k) => ({ value: k, label: t.kind[k] }))} value={[kind]} onChange={(v) => setKind(v[0])} />
         <Field label={t.record.title} value={title} onChangeText={setTitle} placeholder={t.record.titleHint[kind]} error={errors.title} />

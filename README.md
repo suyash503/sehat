@@ -64,6 +64,8 @@ EXPO_PUBLIC_SCAN_URL=http://<laptop-wifi-ip>:4000
 
 Without it, the app works the same; the "Read it for me" button just stays hidden.
 
+To make reading work on the phone itself, host the server online: [docs/HOSTING.md](docs/HOSTING.md) (Render free plan, `render.yaml` included). Online, it needs an app key and caps readings per hour and per day, so a stranger can't run up the Claude bill.
+
 ## Install it on an Android phone (APK)
 
 ```bash
@@ -78,7 +80,7 @@ EAS prints a download link for the `.apk`. Open it on the phone (or send it on W
 
 ```bash
 cd app && npm test       # money, dates, financial year, PDF escaping, Hindi text (15 tests)
-cd server && npm test    # validation, refusals, missing credentials, report range checks (12 tests)
+cd server && npm test    # validation, refusals, missing credentials, report range checks, app key and limits (16 tests)
 ```
 
 `docs/sample-prescription.jpg` is a made-up prescription for trying the scanner.
@@ -88,4 +90,3 @@ cd server && npm test    # validation, refusals, missing credentials, report ran
 - Reminders as phone notifications (today the app shows what's due when opened).
 - Backup and restore (the database is one file on the phone; export to Drive is the next step).
 - A chart of BP and sugar readings over time.
-- Scanning and report reading on the phone itself: the server would need to run online, not on a laptop.

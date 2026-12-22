@@ -1,0 +1,25 @@
+# Render Blueprint: hosts server/ as a web service.
+# Render reads this when you choose New > Blueprint and pick this repo.
+# The two secrets are never in this file: Render asks for the Claude key,
+# and generates the app key itself.
+services:
+  - type: web
+    name: sehat-server
+    runtime: node
+    rootDir: server
+    plan: free            # sleeps after 15 idle minutes; the first reading after that waits ~1 minute
+    region: singapore     # closest Render region to India
+    buildCommand: npm ci && npm run build
+    startCommand: npm run serve
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: ANTHROPIC_API_KEY
+        sync: false       # you paste it in the Render dashboard
+      - key: SEHAT_APP_KEY
+        generateValue: true
+      - key: READS_PER_HOUR
+        value: "10"
+      - key: READS_PER_DAY
+        value: "20"

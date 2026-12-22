@@ -5,6 +5,8 @@ import type { Food } from './queries';
 
 // Set in app/.env as EXPO_PUBLIC_SCAN_URL, e.g. http://192.168.1.5:4000
 const SCAN_URL = process.env.EXPO_PUBLIC_SCAN_URL ?? '';
+// Must match SEHAT_APP_KEY on the server when it runs online (empty on a laptop).
+const SCAN_KEY = process.env.EXPO_PUBLIC_SCAN_KEY ?? '';
 
 export type ScannedMedicine = {
   name: string;
@@ -44,11 +46,12 @@ async function post<T>(path: string, body: object): Promise<T> {
   try {
     const res = await fetch(`${SCAN_URL}${path}`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', ...(SCAN_KEY ? { 'x-sehat-key': SCAN_KEY } : {}) },
       body: JSON.stringify(body),
       signal: controller.signal,
     });
-    if (res.status === 503) throw new ScanError('unavailable');
+    // 401 = wrong app key, 429 = hourly or daily limit reached: both mean "not now".
+    if (res.status === 503 || res.status === 401 || res.status === 429) throw new ScanError('unavailable');
     if (res.status === 400 || res.status === 413 || res.status === 422) throw new ScanError('unreadable');
     if (!res.ok) throw new ScanError('failed');
     return (await res.json()) as T;

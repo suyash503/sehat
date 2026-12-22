@@ -4,6 +4,7 @@ import Anthropic from '@anthropic-ai/sdk';
 import cors from 'cors';
 import express, { type NextFunction, type Request, type Response } from 'express';
 import { z } from 'zod';
+import { guard, type GuardOptions } from './guard.js';
 import { readReport, type Lang, type ReportResult } from './report.js';
 import { readPrescription, ScanRefusedError, type ScanResult } from './scan.js';
 
@@ -50,12 +51,14 @@ function sendError(res: Response, e: unknown) {
   }
 }
 
-export function createApp(readers: Partial<Readers> = {}) {
+export function createApp(readers: Partial<Readers> = {}, limits: GuardOptions = {}) {
   const scan = readers.scan ?? readPrescription;
   const report = readers.report ?? readReport;
 
   const app = express();
   app.disable('x-powered-by');
+  // Hosts like Render put a proxy in front; trust it so req.ip is the phone's address.
+  app.set('trust proxy', 1);
   // The app talks to this server from the phone (and from the web build in development).
   app.use(cors());
   app.use(express.json({ limit: '12mb' }));
@@ -64,7 +67,10 @@ export function createApp(readers: Partial<Readers> = {}) {
     res.json({ ok: true });
   });
 
-  app.post('/scan', async (req: Request, res: Response) => {
+  // Everything below /health costs money, so it goes through the guard.
+  const guarded = guard(limits);
+
+  app.post('/scan', guarded, async (req: Request, res: Response) => {
     const parsed = ImageRequest.safeParse(req.body);
     if (!parsed.success) {
       res.status(400).json({ error: parsed.error.issues[0]?.message ?? 'Bad request.' });
@@ -77,7 +83,7 @@ export function createApp(readers: Partial<Readers> = {}) {
     }
   });
 
-  app.post('/report', async (req: Request, res: Response) => {
+  app.post('/report', guarded, async (req: Request, res: Response) => {
     const parsed = ReportRequest.safeParse(req.body);
     if (!parsed.success) {
       res.status(400).json({ error: parsed.error.issues[0]?.message ?? 'Bad request.' });

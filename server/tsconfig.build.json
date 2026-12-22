@@ -1,0 +1,11 @@
+{
+  // Compiles src/ to plain JavaScript in dist/ for hosting (tests stay out).
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "noEmit": false,
+    "outDir": "dist",
+    "rootDir": "src",
+    "sourceMap": true
+  },
+  "include": ["src"]
+}
